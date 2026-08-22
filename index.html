@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calc — Instrument</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #17161c;
+    --panel: #232129;
+    --panel-edge: #2f2c37;
+    --display-bg: #0c0b10;
+    --amber: #ffb454;
+    --amber-dim: #7a5a2e;
+    --teal: #5fd6c4;
+    --teal-dim: #2c4844;
+    --ink: #ece8e1;
+    --ink-dim: #8b8790;
+    --key-bg: #2a2831;
+    --key-bg-hover: #322f3a;
+    --danger: #ff6b6b;
+    --radius-lg: 28px;
+    --radius-md: 16px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 50% -10%, #262330 0%, var(--bg) 55%);
+    font-family: 'Sora', sans-serif;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  .device {
+    width: 100%;
+    max-width: 380px;
+    background: linear-gradient(160deg, var(--panel) 0%, #1d1b23 100%);
+    border: 1px solid var(--panel-edge);
+    border-radius: var(--radius-lg);
+    padding: clamp(16px, 4vw, 26px);
+    box-shadow:
+      0 30px 60px -20px rgba(0,0,0,0.6),
+      0 1px 0 rgba(255,255,255,0.03) inset,
+      0 0 0 1px rgba(255,255,255,0.02);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 6px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+  }
+
+  .brand .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 8px var(--teal);
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  .display {
+    background: var(--display-bg);
+    border-radius: var(--radius-md);
+    padding: clamp(18px, 5vw, 26px) 20px 16px;
+    margin-bottom: 18px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.03);
+  }
+
+  .display::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.015) 0px,
+      rgba(255,255,255,0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+  }
+
+  .expr {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink-dim);
+    min-height: 18px;
+    text-align: right;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    letter-spacing: 0.02em;
+  }
+  .expr::-webkit-scrollbar { display: none; }
+
+  .result {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    font-size: clamp(32px, 9vw, 44px);
+    text-align: right;
+    color: var(--amber);
+    text-shadow: 0 0 18px rgba(255,180,84,0.35);
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-top: 4px;
+    transition: color 0.15s ease, text-shadow 0.15s ease;
+  }
+  .result::-webkit-scrollbar { display: none; }
+
+  .result.error {
+    color: var(--danger);
+    text-shadow: 0 0 18px rgba(255,107,107,0.35);
+    font-size: clamp(20px, 6vw, 26px);
+  }
+
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button {
+    font-family: 'Sora', sans-serif;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    font-size: clamp(16px, 4.5vw, 19px);
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--key-bg);
+    border-radius: 14px;
+    padding: clamp(14px, 4vw, 18px) 0;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04);
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:hover { background: var(--key-bg-hover); }
+
+  button:active,
+  button.pressed {
+    transform: translateY(2px);
+    box-shadow: 0 0px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+
+  button:focus-visible {
+    box-shadow: 0 2px 0 rgba(0,0,0,0.35), 0 0 0 2px var(--teal);
+  }
+
+  .op {
+    background: var(--teal-dim);
+    color: var(--teal);
+  }
+  .op:hover { background: #33574f; }
+
+  .op.active {
+    background: var(--teal);
+    color: #0c0b10;
+  }
+
+  .fn {
+    background: transparent;
+    color: var(--ink-dim);
+    box-shadow: none;
+  }
+  .fn:hover { background: var(--key-bg); color: var(--ink); }
+  .fn:active { transform: translateY(2px); }
+
+  .equals {
+    background: var(--amber);
+    color: #23180a;
+    box-shadow: 0 2px 0 var(--amber-dim), inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  .equals:hover { background: #ffc06e; }
+  .equals:active { box-shadow: 0 0 0 var(--amber-dim); }
+
+  .span2 { grid-column: span 2; }
+
+  @media (max-width: 340px) {
+    .pad { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="brand"><span><span class="dot"></span>MODEL / 04</span><span>DEC</span></div>
+
+  <div class="display">
+    <div class="expr" id="expr">&nbsp;</div>
+    <div class="result" id="result">0</div>
+  </div>
+
+  <div class="pad" id="pad">
+    <button class="fn" data-action="clear">AC</button>
+    <button class="fn" data-action="negate">±</button>
+    <button class="fn" data-action="percent">%</button>
+    <button class="op" data-op="÷">÷</button>
+
+    <button data-num="7">7</button>
+    <button data-num="8">8</button>
+    <button data-num="9">9</button>
+    <button class="op" data-op="×">×</button>
+
+    <button data-num="4">4</button>
+    <button data-num="5">5</button>
+    <button data-num="6">6</button>
+    <button class="op" data-op="−">−</button>
+
+    <button data-num="1">1</button>
+    <button data-num="2">2</button>
+    <button data-num="3">3</button>
+    <button class="op" data-op="+">+</button>
+
+    <button class="span2" data-num="0">0</button>
+    <button data-action="decimal">.</button>
+    <button class="equals" data-action="equals">=</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const exprEl = document.getElementById('expr');
+  const resultEl = document.getElementById('result');
+  const pad = document.getElementById('pad');
+
+  let current = '0';
+  let previous = null;
+  let operator = null;
+  let overwrite = true;
+  let errored = false;
+
+  const fmt = (numStr) => {
+    if (numStr === 'Error') return numStr;
+    const n = Number(numStr);
+    if (!isFinite(n)) return 'Error';
+    let [intPart, decPart] = numStr.split('.');
+    const negative = intPart.startsWith('-');
+    if (negative) intPart = intPart.slice(1);
+    intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    let out = (negative ? '-' : '') + intPart;
+    if (decPart !== undefined) out += '.' + decPart;
+    return out;
+  };
+
+  const render = () => {
+    resultEl.classList.toggle('error', errored);
+    resultEl.textContent = errored ? 'Error' : fmt(current);
+    exprEl.textContent = previous !== null
+      ? `${fmt(previous)} ${operator}`
+      : '\u00A0';
+
+    document.querySelectorAll('.op').forEach(b => {
+      b.classList.toggle('active', operator === b.dataset.op && overwrite);
+    });
+  };
+
+  const compute = (a, b, op) => {
+    a = Number(a); b = Number(b);
+    switch (op) {
+      case '+': return a + b;
+      case '−': return a - b;
+      case '×': return a * b;
+      case '÷': return b === 0 ? NaN : a / b;
+      default: return b;
+    }
+  };
+
+  const inputDigit = (d) => {
+    if (errored) resetAll();
+    if (overwrite) {
+      current = d === '.' ? '0.' : d;
+      overwrite = false;
+    } else {
+      if (d === '.' && current.includes('.')) return;
+      if (current.replace('-', '').replace('.', '').length >= 15) return;
+      current = current === '0' && d !== '.' ? d : current + d;
+    }
+    render();
+  };
+
+  const chooseOperator = (op) => {
+    if (errored) return;
+    if (operator && !overwrite) {
+      const res = compute(previous, current, operator);
+      if (!isFinite(res)) { setError(); return; }
+      previous = String(res);
+      current = String(res);
+    } else {
+      previous = current;
+    }
+    operator = op;
+    overwrite = true;
+    render();
+  };
+
+  const equals = () => {
+    if (errored) return;
+    if (operator === null || previous === null) return;
+    const res = compute(previous, current, operator);
+    if (!isFinite(res)) { setError(); return; }
+    current = String(round(res));
+    previous = null;
+    operator = null;
+    overwrite = true;
+    render();
+  };
+
+  const round = (n) => Math.round((n + Number.EPSILON) * 1e10) / 1e10;
+
+  const setError = () => {
+    errored = true;
+    previous = null;
+    operator = null;
+    overwrite = true;
+    render();
+  };
+
+  const resetAll = () => {
+    current = '0';
+    previous = null;
+    operator = null;
+    overwrite = true;
+    errored = false;
+    render();
+  };
+
+  const negate = () => {
+    if (errored) return;
+    if (current === '0') return;
+    current = current.startsWith('-') ? current.slice(1) : '-' + current;
+    render();
+  };
+
+  const percent = () => {
+    if (errored) return;
+    current = String(round(Number(current) / 100));
+    overwrite = false;
+    render();
+  };
+
+  pad.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+
+    if (btn.dataset.num !== undefined) inputDigit(btn.dataset.num);
+    else if (btn.dataset.op) chooseOperator(btn.dataset.op);
+    else if (btn.dataset.action === 'decimal') inputDigit('.');
+    else if (btn.dataset.action === 'clear') resetAll();
+    else if (btn.dataset.action === 'negate') negate();
+    else if (btn.dataset.action === 'percent') percent();
+    else if (btn.dataset.action === 'equals') equals();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key;
+    let btn = null;
+    if (/^[0-9]$/.test(k)) { inputDigit(k); btn = pad.querySelector(`[data-num="${k}"]`); }
+    else if (k === '.') { inputDigit('.'); btn = pad.querySelector('[data-action="decimal"]'); }
+    else if (k === '+') { chooseOperator('+'); btn = pad.querySelector('[data-op="+"]'); }
+    else if (k === '-') { chooseOperator('−'); btn = pad.querySelector('[data-op="−"]'); }
+    else if (k === '*') { chooseOperator('×'); btn = pad.querySelector('[data-op="×"]'); }
+    else if (k === '/') { e.preventDefault(); chooseOperator('÷'); btn = pad.querySelector('[data-op="÷"]'); }
+    else if (k === 'Enter' || k === '=') { equals(); btn = pad.querySelector('[data-action="equals"]'); }
+    else if (k === 'Backspace') {
+      if (!overwrite) {
+        current = current.length > 1 ? current.slice(0, -1) : '0';
+        if (current === '-') current = '0';
+        render();
+      }
+    }
+    else if (k === 'Escape') { resetAll(); btn = pad.querySelector('[data-action="clear"]'); }
+    else if (k === '%') { percent(); btn = pad.querySelector('[data-action="percent"]'); }
+
+    if (btn) {
+      btn.classList.add('pressed');
+      setTimeout(() => btn.classList.remove('pressed'), 100);
+    }
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
